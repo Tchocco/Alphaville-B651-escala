@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ALPHAVILLE B651 · Escala Operacional</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --bg:#07090F; --bg2:#0B0F1A; --panel:#0F1422; --panel2:#141A2B;
+    --line:rgba(255,255,255,0.06); --line2:rgba(255,255,255,0.12);
+    --text:#E7ECF5; --muted:#8893AB; --dim:#5A6478;
+    --gold:#D4AF6A; --gold2:#E9C988; --cyan:#5CE1E6; --violet:#8B7CF6;
+    --emerald:#34D399; --rose:#F87171; --amber:#F5B461;
+    --grad:linear-gradient(135deg,#D4AF6A 0%,#E9C988 50%,#9C7B3F 100%);
+    --grad-cyan:linear-gradient(135deg,#5CE1E6,#8B7CF6);
+    --shadow:0 30px 60px -20px rgba(0,0,0,.55), 0 8px 24px -8px rgba(0,0,0,.4);
+  }
+  *{ -webkit-font-smoothing:antialiased; }
+  html,body{ background:var(--bg); color:var(--text); font-family:'Inter',ui-sans-serif,system-ui,sans-serif; }
+  body{
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(139,124,246,.10), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(92,225,230,.08), transparent 60%),
+      radial-gradient(800px 400px at 50% 120%, rgba(212,175,106,.08), transparent 60%),
+      var(--bg);
+  }
+  .font-display{ font-family:'Sora','Inter',sans-serif; letter-spacing:-0.02em; }
+  .glass{ background:linear-gradient(180deg,rgba(20,26,43,.85),rgba(15,20,34,.85)); backdrop-filter:blur(14px); border:1px solid var(--line); }
+  .glass-strong{ background:linear-gradient(180deg,rgba(20,26,43,.95),rgba(11,15,26,.95)); border:1px solid var(--line2); }
+  .gold-text{ background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .ring-gold{ box-shadow:0 0 0 1px rgba(212,175,106,.35), 0 10px 30px -12px rgba(212,175,106,.45); }
+  .card{ background:linear-gradient(180deg,#10162580,#0B101C80); border:1px solid var(--line); border-radius:18px; transition:all .25s ease; }
+  .card:hover{ border-color:rgba(212,175,106,.35); transform:translateY(-2px); box-shadow:var(--shadow); }
+  .chip{ display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:600; letter-spacing:.02em; border:1px solid var(--line2); }
+  .chip-leader{ background:linear-gradient(135deg,rgba(212,175,106,.18),rgba(212,175,106,.06)); color:#E9C988; border-color:rgba(212,175,106,.4); }
+  .chip-off{ background:rgba(248,113,113,.10); color:#FCA5A5; border-color:rgba(248,113,113,.3); }
+  .chip-on{ background:rgba(52,211,153,.10); color:#6EE7B7; border-color:rgba(52,211,153,.3); }
+  .chip-time{ background:rgba(92,225,230,.10); color:#7DD3FC; border-color:rgba(92,225,230,.3); }
+  .btn{ display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:12px; font-size:13px; font-weight:600; border:1px solid var(--line2); transition:all .2s; cursor:pointer; }
+  .btn:hover{ border-color:rgba(212,175,106,.5); background:rgba(212,175,106,.06); }
+  .btn-primary{ background:var(--grad); color:#1A1208; border:none; }
+  .btn-primary:hover{ filter:brightness(1.08); transform:translateY(-1px); }
+  .btn-ghost{ background:transparent; }
+  .divider{ height:1px; background:linear-gradient(90deg,transparent,var(--line2),transparent); }
+  .scrollbar::-webkit-scrollbar{ width:8px; height:8px; }
+  .scrollbar::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.08); border-radius:99px; }
+  .scrollbar::-webkit-scrollbar-thumb:hover{ background:rgba(212,175,106,.3); }
+  input,select,textarea{ background:#0A0F1A; border:1px solid var(--line2); border-radius:10px; padding:9px 12px; color:var(--text); font-size:13px; outline:none; transition:all .2s; width:100%; }
+  input:focus,select:focus,textarea:focus{ border-color:rgba(212,175,106,.5); box-shadow:0 0 0 3px rgba(212,175,106,.12); }
+  .tab{ padding:8px 14px; border-radius:10px; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer; transition:all .2s; }
+  .tab.active{ background:rgba(212,175,106,.12); color:#E9C988; border:1px solid rgba(212,175,106,.3); }
+  .tab:not(.active):hover{ color:var(--text); background:rgba(255,255,255,.04); }
+  .modal-bg{ background:rgba(4,6,12,.72); backdrop-filter:blur(8px); }
+  .day-cell{ position:relative; aspect-ratio:1/1; border-radius:14px; border:1px solid var(--line); padding:10px; cursor:pointer; transition:all .2s; background:#0C111E; display:flex; flex-direction:column; justify-content:space-between; }
+  .day-cell:hover{ border-color:rgba(212,175,106,.4); transform:translateY(-2px); }
+  .day-cell.active{ background:linear-gradient(135deg,rgba(212,175,106,.18),rgba(212,175,106,.04)); border-color:rgba(212,175,106,.5); }
+  .day-cell.sunday{ background:linear-gradient(135deg,rgba(139,124,246,.10),rgba(92,225,230,.04)); border-color:rgba(139,124,246,.25); }
+  .day-cell.empty{ opacity:.25; cursor:default; }
+  .fade-in{ animation:fade .35s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+  .shimmer{ position:relative; overflow:hidden; }
+  .shimmer::after{ content:""; position:absolute; inset:0; background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.07) 50%,transparent 65%); animation:sh 3s linear infinite; }
+  @keyframes sh{ from{transform:translateX(-100%);} to{transform:translateX(100%);} }
+  .kpi-num{ font-family:'Sora',sans-serif; font-weight:700; font-size:34px; letter-spacing:-.03em; }
+  @media (max-width: 768px){
+    .kpi-num{ font-size:26px; }
+  }
+  .badge-dot{ width:6px; height:6px; border-radius:99px; display:inline-block; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen">
+
+<!-- TOP NAV -->
+<header class="sticky top-0 z-40 glass border-b border-white/5">
+  <div class="max-w-[1400px] mx-auto px-4 md:px-6 py-3 flex items-center gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl ring-gold flex items-center justify-center" style="background:var(--grad)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#1A1208" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <div class="font-display text-[15px] md:text-[17px] font-bold tracking-tight">ALPHAVILLE <span class="gold-text">· B651</span></div>
+        <div class="text-[11px] text-[var(--muted)] -mt-0.5">Escala Operacional · Junho 2026</div>
+      </div>
+    </div>
+    <div class="ml-auto flex items-center gap-2">
+      <button class="btn btn-ghost hidden md:flex" onclick="openBackup()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Backup
+      </button>
+      <button class="btn btn-ghost hidden md:flex" onclick="openAdmin()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Admin
+      </button>
+      <button class="btn btn-primary" onclick="openPdfPanel()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+        Exportar PDF
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-[1400px] mx-auto px-4 md:px-6 py-6 space-y-6">
+
+  <!-- HERO + KPIs -->
+  <section class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+    <div class="card p-4 md:p-5">
+      <div class="flex items-center justify-between">
+        <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Colaboradores</div>
+        <span class="chip chip-on"><span class="badge-dot" style="background:#34D399"></span>Ativos</span>
+      </div>
+      <div class="kpi-num mt-2" id="kpi-collab">—</div>
+      <div class="text-[11px] text-[var(--dim)] mt-1">Equipe operacional total</div>
+    </div>
+    <div class="card p-4 md:p-5">
+      <div class="flex items-center justify-between">
+        <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Líderes</div>
+        <span class="chip chip-leader">★ Squad</span>
+      </div>
+      <div class="kpi-num gold-text mt-2" id="kpi-leaders">—</div>
+      <div class="text-[11px] text-[var(--dim)] mt-1">Coordenação de turno</div>
+    </div>
+    <div class="card p-4 md:p-5">
+      <div class="flex items-center justify-between">
+        <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Folgas (mês)</div>
+        <span class="chip chip-off">Off</span>
+      </div>
+      <div class="kpi-num mt-2" id="kpi-off">—</div>
+      <div class="text-[11px] text-[var(--dim)] mt-1">Total de folgas registradas</div>
+    </div>
+    <div class="card p-4 md:p-5">
+      <div class="flex items-center justify-between">
+        <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Escalados/dia</div>
+        <span class="chip chip-time">Avg</span>
+      </div>
+      <div class="kpi-num mt-2" id="kpi-perday">—</div>
+      <div class="text-[11px] text-[var(--dim)] mt-1">Média operacional diária</div>
+    </div>
+  </section>
+
+  <!-- CONTROLS -->
+  <section class="glass rounded-2xl p-3 md:p-4 flex flex-col md:flex-row gap-3 md:items-center">
+    <div class="flex items-center gap-1 p-1 rounded-xl bg-black/30 border border-white/5">
+      <div class="tab active" data-view="all" onclick="setView('all')">Mês</div>
+      <div class="tab" data-view="week" onclick="setView('week')">Semana</div>
+      <div class="tab" data-view="day" onclick="setView('day')">Dia</div>
+    </div>
+    <div class="flex-1 relative">
+      <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input id="search" placeholder="Buscar colaborador (ex: Ana, Keila...)" class="pl-9" oninput="onSearch()"/>
+    </div>
+    <div class="flex items-center gap-2">
+      <button class="btn" onclick="generateFuture()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-9-9c2.5 0 4.8 1 6.5 2.7L21 8M21 3v5h-5"/></svg>
+        Gerar Próximos Meses
+      </button>
+    </div>
+  </section>
+
+  <!-- LAYOUT GRID -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- CALENDAR -->
+    <div class="lg:col-span-7 glass rounded-2xl p-4 md:p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Calendário</div>
+          <h2 class="font-display text-xl md:text-2xl font-bold" id="month-title">Junho 2026</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="btn btn-ghost" onclick="changeMonth(-1)">‹</button>
+          <button class="btn btn-ghost" onclick="changeMonth(1)">›</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-7 gap-1.5 text-[10px] uppercase tracking-widest text-[var(--dim)] mb-2 px-1">
+        <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+      </div>
+      <div id="calendar" class="grid grid-cols-7 gap-1.5"></div>
+      <div class="divider my-4"></div>
+      <div class="flex flex-wrap gap-3 text-[11px] text-[var(--muted)]">
+        <div class="flex items-center gap-2"><span class="badge-dot" style="background:#D4AF6A"></span> Dia escalado</div>
+        <div class="flex items-center gap-2"><span class="badge-dot" style="background:#8B7CF6"></span> Domingo alternado</div>
+        <div class="flex items-center gap-2"><span class="badge-dot" style="background:#5A6478"></span> Sem dados</div>
+      </div>
+    </div>
+
+    <!-- DAY DETAIL -->
+    <div class="lg:col-span-5 space-y-5">
+      <div class="glass rounded-2xl p-4 md:p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]" id="detail-weekday">Segunda-feira</div>
+            <h3 class="font-display text-xl md:text-2xl font-bold gold-text" id="detail-date">01/06/2026</h3>
+          </div>
+          <div class="flex gap-2">
+            <button class="btn" onclick="editDay()" title="Editar">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+            </button>
+            <button class="btn" onclick="exportWhatsDay()" title="WhatsApp">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="#25D366"><path d="M20.5 3.5A11.9 11.9 0 0012 0C5.4 0 0 5.4 0 12c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.6c1.7.9 3.7 1.4 5.7 1.4 6.6 0 12-5.4 12-12 0-3.2-1.2-6.2-3.5-8.3zM12 22c-1.8 0-3.5-.5-5-1.3l-.4-.2-3.7 1 1-3.6-.2-.4A9.9 9.9 0 012 12C2 6.5 6.5 2 12 2s10 4.5 10 10-4.5 10-10 10z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="detail-body" class="space-y-3 max-h-[520px] overflow-y-auto scrollbar pr-1"></div>
+      </div>
+
+      <div class="glass rounded-2xl p-4 md:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Distribuição por horário</div>
+          <span class="chip chip-time">Chart.js</span>
+        </div>
+        <canvas id="chart-hours" height="160"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div class="glass rounded-2xl p-4 md:p-5">
+      <div class="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-3">Líderes · Distribuição</div>
+      <canvas id="chart-leaders" height="160"></canvas>
+    </div>
+    <div class="glass rounded-2xl p-4 md:p-5">
+      <div class="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-3">Comparativo · escalados vs folgas</div>
+      <canvas id="chart-compare" height="160"></canvas>
+    </div>
+  </section>
+
+  <!-- SEARCH RESULT -->
+  <section id="search-section" class="hidden glass rounded-2xl p-4 md:p-5">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Histórico do colaborador</div>
+        <h3 class="font-display text-xl font-bold gold-text" id="search-name">—</h3>
+      </div>
+      <button class="btn" onclick="exportEmployeePdf()">PDF individual</button>
+    </div>
+    <div id="search-body" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+    <div id="search-list" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+  </section>
+
+  <footer class="text-center text-[11px] text-[var(--dim)] py-6">
+    ALPHAVILLE · B651 · Workforce Suite — © 2026 · Operacional Premium
+  </footer>
+</main>
+
+<!-- MODAL CONTAINER -->
+<div id="modal-root"></div>
+
+<script>
+/* ========================================================================
+   DATA SEED — Escala Junho 2026
+======================================================================== */
+const SEED_EMPLOYEES = [
+  {name:"Ana", leader:false},{name:"Constantino", leader:false},{name:"Daniela", leader:false},
+  {name:"Célia Campos", leader:false},{name:"Rainara", leader:false},{name:"Phelipe", leader:false},
+  {name:"Gideon", leader:false},{name:"Keven", leader:false},{name:"Alenise", leader:false},
+  {name:"Emily", leader:false},{name:"Simone", leader:false},{name:"Leticia", leader:false},
+  {name:"Cátia", leader:false},{name:"Karine", leader:false},{name:"Josania", leader:false},
+  {name:"Helena", leader:false},{name:"Raiane", leader:false},
+  {name:"Angela", leader:true},{name:"Keila", leader:true},{name:"Maria", leader:true},
+  {name:"Maria José", leader:false}
+];
+
+const SEED_SCHEDULE = {
+  "2026-06-01":{ shifts:[
+    {time:"06:00", people:["Ana","Constantino"]},
+    {time:"06:50", people:["Daniela","Célia Campos","Rainara"]},
+    {time:"07:00", people:["Phelipe"]},
+    {time:"08:00", people:["Gideon"]},
+    {time:"09:00", people:["Keven"]},
+    {time:"12:00", people:["Alenise"]},
+    {time:"13:00", people:["Emily"]},
+    {time:"14:00", people:["Simone","Leticia","Cátia","Karine"]},
+  ], leaders:[{time:"06:50",name:"Angela"},{time:"12:00",name:"Keila"},{time:"14:00",name:"Maria"}], off:["Josania","Helena","Raiane"]},
+  "2026-06-02":{ shifts:[
+    {time:"06:00", people:["Ana"]},
+    {time:"06:50", people:["Daniela","Célia Campos","Josania"]},
+    {time:"07:00", people:["Phelipe"]},
+    {time:"08:00", people:["Gideon","Keven"]},
+    {time:"09:00", people:["Raiane"]},
+    {time:"13:20", people:["Helena","Alenise"]},
+    {time:"14:00", people:["Simone","Cátia","Karine"]},
+  ], leaders:[{time:"06:50",name:"Angela"},{time:"12:00",name:"Keila"},{time:"14:00",name:"Maria"}], off:["Constantino","Leticia","Rainara","Emily"]},
+  "2026-06-03":{ shifts:[
+    {time:"06:00", people:["Ana","Constantino"]},
+    {time:"06:50", people:["Daniela","Josania","Phelipe"]},
+    {time:"08:00", people:["Rainara","Gideon","Keven"]},
+    {time:"09:00", people:["Raiane"]},
+    {time:"13:00", people:["Alenise","Emily"]},
+    {time:"14:00", people:["Leticia","Helena","Karine","Cátia"]},
+  ], leaders:[{time:"06:50",name:"Angela"},{time:"12:00",name:"Maria"}], off:["Célia Campos","Simone","Keila"]},
+  "2026-06-04":{ shifts:[
+    {time:"06:00", people:["Ana","Constantino"]},
+    {time:"06:50", people:["Célia Campos","Josania","Phelipe"]},
+    {time:"08:00", people:["Rainara","Gideon"]},
+    {time:"09:00", people:["Raiane"]},
+    {time:"12:00", people:["Alenise"]},
+    {time:"13:20", people:["Emily","Helena"]},
+    {time:"14:00", people:["Leticia","Simone","Karine"]},
+  ], leaders:[{time:"06:50",name:"Angela"},{time:"12:00",name:"Keila"}], off:["Daniela","Maria","Cátia","Keven"]},
+  "2026-06-05":{ shifts:[
+    {time:"06:00", people:["Constantino"]},
+    {time:"06:50", people:["Daniela","Célia Campos","Josania","Phelipe"]},
+    {time:"08:00", people:["Rainara","Gideon","Keven"]},
+    {time:"09:00", people:["Raiane"]},
+    {time:"13:20", people:["Helena","Emily"]},
+    {time:"14:00", people:["Simone","Leticia","Cátia"]},
+  ], leaders:[{time:"07:50",name:"Keila"},{time:"12:00",name:"Maria"}], off:["Angela","Ana","Alenise","Karine"]},
+  "2026-06-06":{ shifts:[
+    {time:"06:00", people:["Constantino","Ana"]},
+    {time:"06:50", people:["Célia Campos","Daniela","Phelipe","Josania"]},
+    {time:"08:00", people:["Rainara","Gideon","Keven"]},
+    {time:"09:00", people:["Raiane"]},
+    {time:"12:00", people:["Alenise"]},
+    {time:"13:20", people:["Helena","Emily"]},
+    {time:"14:00", people:["Simone","Leticia","Cátia","Karine"]},
+  ], leaders:[{time:"06:50",name:"Angela"},{time:"12:00",name:"Keila"},{time:"14:00",name:"Maria"}], off:[]},
+  "2026-06-07":{ sunday:1, shifts:[
+    {time:"06:00", people:["Ana"]},
+    {time:"07:50", people:["Angela","Célia Campos","Rainara"]},
+    {time:"09:00", people:["Raiane"]},
+    {time:"11:00", people:["Maria José","Karine","Leticia","Emily"]},
+  ], leaders:[], off:[]},
+  "2026-06-14":{ sunday:2, shifts:[
+    {time:"06:00", people:["Constantino"]},
+    {time:"07:50", people:["Keila","Josania","Daniela"]},
+    {time:"09:00", people:["Keven","Helena"]},
+    {time:"11:00", people:["Alenise","Helena","Simone","Cátia"]},
+  ], leaders:[], off:[]},
+  "2026-06-21":{ sunday:1, shifts:[
+    {time:"06:00", people:["Ana"]},
+    {time:"07:50", people:["Angela","Célia Campos","Rainara"]},
+    {time:"09:00", people:["Raiane"]},
+    {time:"11:00", people:["Maria José","Karine","Leticia","Emily"]},
+  ], leaders:[], off:[]},
+  "2026-06-28":{ sunday:2, shifts:[
+    {time:"06:00", people:["Constantino"]},
+    {time:"07:50", people:["Keila","Josania","Daniela"]},
+    {time:"09:00", people:["Keven","Helena"]},
+    {time:"11:00", people:["Alenise","Helena","Simone","Cátia"]},
+  ], leaders:[], off:[]},
+};
+
+/* ========================================================================
+   STATE + STORAGE
+======================================================================== */
+const STORE_KEY = "alphaville_b651_v1";
+const state = {
+  employees: [],
+  schedule: {},   // by ISO date
+  selected: "2026-06-01",
+  view: "all",
+  month: { y:2026, m:5 }, // 0-indexed
+};
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      state.employees = d.employees || SEED_EMPLOYEES;
+      state.schedule = d.schedule || SEED_SCHEDULE;
+      return;
+    }
+  }catch(e){}
+  state.employees = JSON.parse(JSON.stringify(SEED_EMPLOYEES));
+  state.schedule = JSON.parse(JSON.stringify(SEED_SCHEDULE));
+}
+function save(){
+  localStorage.setItem(STORE_KEY, JSON.stringify({employees:state.employees, schedule:state.schedule}));
+}
+
+/* ========================================================================
+   UTILS
+======================================================================== */
+const WD = ["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
+const WD_SHORT = ["DOM","SEG","TER","QUA","QUI","SEX","SAB"];
+const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parseISO = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const fmtBR = s => { const d=parseISO(s); return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`; };
+
+function dayKey(y,m,d){ return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`; }
+
+/* ========================================================================
+   AUTOFILL — replica a escala-padrão Seg→Sáb (01–06/06) para todas as
+   semanas do mês corrente e dos meses futuros, mantendo a alternância
+   dos domingos (G1 = 07/06 · G2 = 14/06).
+======================================================================== */
+const REF_MONDAY = "2026-06-01";       // referência seg-sáb (1..6)
+const REF_SUNDAY = "2026-06-07";       // G1
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function weekdayTemplate(wd){
+  // wd: 1=Seg ... 6=Sáb
+  const ref = parseISO(REF_MONDAY);
+  ref.setDate(ref.getDate() + (wd-1));
+  return state.schedule[iso(ref)] || SEED_SCHEDULE[iso(ref)];
+}
+function sundayTemplate(group){
+  const k = group===1 ? "2026-06-07" : "2026-06-14";
+  return state.schedule[k] || SEED_SCHEDULE[k];
+}
+function sundayGroupFor(dateISO){
+  const ref = parseISO(REF_SUNDAY);
+  const d = parseISO(dateISO);
+  const diffWeeks = Math.round((d - ref)/(7*86400000));
+  // G1 quando diff par, G2 quando ímpar
+  return ((diffWeeks % 2) + 2) % 2 === 0 ? 1 : 2;
+}
+function autofillMonth(y, m){
+  const days = new Date(y, m+1, 0).getDate();
+  for(let d=1; d<=days; d++){
+    const key = dayKey(y,m,d);
+    if(state.schedule[key]) continue;
+    const wd = new Date(y,m,d).getDay(); // 0=Dom
+    if(wd === 0){
+      const g = sundayGroupFor(key);
+      const tpl = sundayTemplate(g);
+      if(tpl){ const c = clone(tpl); c.sunday = g; c.autofilled = true; state.schedule[key] = c; }
+    } else {
+      const tpl = weekdayTemplate(wd);
+      if(tpl){ const c = clone(tpl); c.autofilled = true; state.schedule[key] = c; }
+    }
+  }
+}
+function autofillRange(fromY, fromM, months=18){
+  let y=fromY, m=fromM;
+  for(let i=0;i<months;i++){
+    autofillMonth(y,m);
+    m++; if(m>11){ m=0; y++; }
+  }
+}
+
+/* ========================================================================
+   RENDER — KPIs
+======================================================================== */
+function renderKPIs(){
+  const collab = state.employees.length;
+  const leaders = state.employees.filter(e=>e.leader).length;
+  let totalOff=0, totalScheduled=0, daysWith=0;
+  Object.values(state.schedule).forEach(day=>{
+    totalOff += (day.off||[]).length;
+    const ppl = (day.shifts||[]).reduce((s,sh)=>s+sh.people.length,0) + (day.leaders||[]).length;
+    if(ppl>0){ totalScheduled+=ppl; daysWith++; }
+  });
+  document.getElementById("kpi-collab").textContent = collab;
+  document.getElementById("kpi-leaders").textContent = leaders;
+  document.getElementById("kpi-off").textContent = totalOff;
+  document.getElementById("kpi-perday").textContent = daysWith? Math.round(totalScheduled/daysWith) : 0;
+}
+
+/* ========================================================================
+   RENDER — Calendar
+======================================================================== */
+function renderCalendar(){
+  const {y,m} = state.month;
+  document.getElementById("month-title").textContent = `${MONTHS[m]} ${y}`;
+  const first = new Date(y,m,1);
+  const startWD = first.getDay();
+  const daysInMonth = new Date(y,m+1,0).getDate();
+  const cal = document.getElementById("calendar");
+  cal.innerHTML = "";
+  for(let i=0;i<startWD;i++){
+    const c = document.createElement("div"); c.className="day-cell empty"; cal.appendChild(c);
+  }
+  for(let d=1; d<=daysInMonth; d++){
+    const key = dayKey(y,m,d);
+    const day = state.schedule[key];
+    const wd = new Date(y,m,d).getDay();
+    const c = document.createElement("div");
+    c.className = "day-cell fade-in";
+    if(wd===0 && day) c.classList.add("sunday");
+    if(key===state.selected) c.classList.add("active");
+    if(!day && wd!==0) c.classList.add("empty");
+    const count = day? (day.shifts||[]).reduce((s,sh)=>s+sh.people.length,0)+(day.leaders||[]).length : 0;
+    c.innerHTML = `
+      <div class="flex items-start justify-between">
+        <div class="font-display text-base md:text-lg font-bold">${d}</div>
+        ${day && day.sunday? `<span class="chip" style="font-size:9px;padding:2px 6px;background:rgba(139,124,246,.15);color:#C4B5FD;border-color:rgba(139,124,246,.3)">G${day.sunday}</span>`:""}
+      </div>
+      <div class="text-[10px] text-[var(--muted)] flex items-center justify-between">
+        <span>${WD_SHORT[wd]}</span>
+        ${count? `<span class="gold-text font-semibold">${count}</span>`:""}
+      </div>`;
+    if(day || wd===0) c.onclick = ()=>{ state.selected=key; render(); };
+    cal.appendChild(c);
+  }
+}
+
+/* ========================================================================
+   RENDER — Day detail
+======================================================================== */
+function renderDay(){
+  const key = state.selected;
+  const day = state.schedule[key];
+  const d = parseISO(key);
+  document.getElementById("detail-weekday").textContent = WD[d.getDay()];
+  document.getElementById("detail-date").textContent = fmtBR(key) + (day && day.sunday? ` · Grupo ${day.sunday}`:"");
+  const body = document.getElementById("detail-body");
+  if(!day){
+    body.innerHTML = `<div class="text-sm text-[var(--muted)] p-6 text-center">Sem escala registrada para este dia.</div>`;
+    return;
+  }
+  let html = "";
+  (day.shifts||[]).forEach(sh=>{
+    html += `<div class="card p-3.5 fade-in">
+      <div class="flex items-center justify-between mb-2">
+        <span class="chip chip-time">⏱ ${sh.time}</span>
+        <span class="text-[11px] text-[var(--dim)]">${sh.people.length} colaborador${sh.people.length>1?"es":""}</span>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        ${sh.people.map(p=>`<span class="chip chip-on">${p}</span>`).join("")}
+      </div>
+    </div>`;
+  });
+  if((day.leaders||[]).length){
+    html += `<div class="card p-3.5 fade-in" style="border-color:rgba(212,175,106,.3)">
+      <div class="text-[11px] uppercase tracking-widest gold-text font-bold mb-2">★ Líderes</div>
+      <div class="space-y-1.5">
+        ${day.leaders.map(l=>`<div class="flex items-center justify-between"><span class="chip chip-leader">${l.name}</span><span class="text-[11px] text-[var(--muted)]">${l.time}</span></div>`).join("")}
+      </div>
+    </div>`;
+  }
+  if((day.off||[]).length){
+    html += `<div class="card p-3.5 fade-in" style="border-color:rgba(248,113,113,.2)">
+      <div class="text-[11px] uppercase tracking-widest text-[#FCA5A5] font-bold mb-2">Folgas</div>
+      <div class="flex flex-wrap gap-1.5">
+        ${day.off.map(p=>`<span class="chip chip-off">${p}</span>`).join("")}
+      </div>
+    </div>`;
+  }
+  body.innerHTML = html;
+}
+
+/* ========================================================================
+   CHARTS
+======================================================================== */
+let charts = {};
+function renderCharts(){
+  // hours distribution for selected day
+  const day = state.schedule[state.selected];
+  const hctx = document.getElementById("chart-hours").getContext("2d");
+  if(charts.hours) charts.hours.destroy();
+  if(day){
+    const labels = day.shifts.map(s=>s.time);
+    const data = day.shifts.map(s=>s.people.length);
+    charts.hours = new Chart(hctx,{
+      type:"bar",
+      data:{labels, datasets:[{data, backgroundColor:"rgba(212,175,106,0.7)", borderRadius:8, borderWidth:0}]},
+      options:{plugins:{legend:{display:false}}, scales:{
+        x:{ticks:{color:"#8893AB",font:{size:10}},grid:{display:false}},
+        y:{ticks:{color:"#5A6478",font:{size:10}},grid:{color:"rgba(255,255,255,0.04)"}}
+      }}
+    });
+  }
+  // leaders by month
+  const lctx = document.getElementById("chart-leaders").getContext("2d");
+  if(charts.leaders) charts.leaders.destroy();
+  const leadCount = {};
+  Object.values(state.schedule).forEach(d=>(d.leaders||[]).forEach(l=>leadCount[l.name]=(leadCount[l.name]||0)+1));
+  charts.leaders = new Chart(lctx,{
+    type:"doughnut",
+    data:{labels:Object.keys(leadCount), datasets:[{data:Object.values(leadCount), backgroundColor:["#D4AF6A","#8B7CF6","#5CE1E6","#34D399","#F5B461"], borderWidth:0}]},
+    options:{plugins:{legend:{position:"bottom", labels:{color:"#8893AB", font:{size:11}}}}, cutout:"65%"}
+  });
+  // compare
+  const cctx = document.getElementById("chart-compare").getContext("2d");
+  if(charts.compare) charts.compare.destroy();
+  const keys = Object.keys(state.schedule).sort();
+  charts.compare = new Chart(cctx,{
+    type:"line",
+    data:{labels:keys.map(k=>k.slice(8)), datasets:[
+      {label:"Escalados", data:keys.map(k=>{const d=state.schedule[k]; return d.shifts.reduce((s,sh)=>s+sh.people.length,0)+(d.leaders||[]).length;}), borderColor:"#D4AF6A", backgroundColor:"rgba(212,175,106,0.1)", tension:.35, fill:true, borderWidth:2, pointRadius:3},
+      {label:"Folgas", data:keys.map(k=>(state.schedule[k].off||[]).length), borderColor:"#F87171", backgroundColor:"rgba(248,113,113,0.08)", tension:.35, fill:true, borderWidth:2, pointRadius:3}
+    ]},
+    options:{plugins:{legend:{labels:{color:"#8893AB",font:{size:11}}}}, scales:{
+      x:{ticks:{color:"#5A6478",font:{size:10}},grid:{display:false}},
+      y:{ticks:{color:"#5A6478",font:{size:10}},grid:{color:"rgba(255,255,255,0.04)"}}
+    }}
+  });
+}
+
+/* ========================================================================
+   SEARCH
+======================================================================== */
+function onSearch(){
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const sec = document.getElementById("search-section");
+  if(!q){ sec.classList.add("hidden"); return; }
+  // find best matching employee name
+  const match = state.employees.find(e=>e.name.toLowerCase().includes(q));
+  if(!match){ sec.classList.add("hidden"); return; }
+  sec.classList.remove("hidden");
+  document.getElementById("search-name").textContent = match.name + (match.leader? " · Líder":"");
+  const days = [], shifts = [], offs = [], sundays = [];
+  Object.keys(state.schedule).sort().forEach(k=>{
+    const d = state.schedule[k];
+    let worked = false; let time = "";
+    (d.shifts||[]).forEach(sh=>{ if(sh.people.includes(match.name)){ worked=true; time=sh.time; }});
+    (d.leaders||[]).forEach(l=>{ if(l.name===match.name){ worked=true; time=l.time; }});
+    if(worked){ days.push(k); shifts.push({date:k,time}); if(d.sunday) sundays.push(k); }
+    if((d.off||[]).includes(match.name)) offs.push(k);
+  });
+  const body = document.getElementById("search-body");
+  body.innerHTML = `
+    <div class="card p-3"><div class="text-[10px] uppercase tracking-widest text-[var(--muted)]">Dias trabalhados</div><div class="kpi-num gold-text">${days.length}</div></div>
+    <div class="card p-3"><div class="text-[10px] uppercase tracking-widest text-[var(--muted)]">Folgas</div><div class="kpi-num">${offs.length}</div></div>
+    <div class="card p-3"><div class="text-[10px] uppercase tracking-widest text-[var(--muted)]">Domingos</div><div class="kpi-num">${sundays.length}</div></div>
+    <div class="card p-3"><div class="text-[10px] uppercase tracking-widest text-[var(--muted)]">Função</div><div class="text-sm font-bold mt-2">${match.leader?"★ Líder":"Operacional"}</div></div>
+  `;
+  const list = document.getElementById("search-list");
+  list.innerHTML = shifts.map(s=>`<div class="card p-2.5 flex items-center justify-between"><span class="text-xs">${fmtBR(s.date)} · ${WD[parseISO(s.date).getDay()]}</span><span class="chip chip-time">${s.time}</span></div>`).join("")
+    + offs.map(d=>`<div class="card p-2.5 flex items-center justify-between" style="border-color:rgba(248,113,113,.2)"><span class="text-xs">${fmtBR(d)} · ${WD[parseISO(d).getDay()]}</span><span class="chip chip-off">Folga</span></div>`).join("");
+  window._searchTarget = match.name;
+}
+
+/* ========================================================================
+   VIEW + MONTH NAV
+======================================================================== */
+function setView(v){
+  state.view = v;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.view===v));
+  // Currently view is informational; calendar already shows month
+}
+function changeMonth(delta){
+  const d = new Date(state.month.y, state.month.m+delta, 1);
+  state.month = { y:d.getFullYear(), m:d.getMonth() };
+  render();
+}
+
+/* ========================================================================
+   WHATSAPP EXPORT
+======================================================================== */
+function formatWhats(key){
+  const d = state.schedule[key];
+  if(!d) return "";
+  const date = parseISO(key);
+  const wd = WD[date.getDay()].toLowerCase().replace("-feira"," feira");
+  const dd = String(date.getDate()).padStart(2,"0");
+  const mm = String(date.getMonth()+1).padStart(2,"0");
+  const yy = date.getFullYear();
+  let msg = `_*Escala ${wd} ${dd}.${mm}.${yy}*_\n\n`;
+  (d.shifts||[]).forEach(sh=>{
+    msg += `_*${sh.time}*_\n` + sh.people.join("\n") + "\n\n";
+  });
+  if((d.leaders||[]).length){
+    msg += `_*Líderes:*_\n`;
+    d.leaders.forEach(l=> msg += `_*${l.time}*_\n${l.name}\n`);
+    msg += "\n";
+  }
+  if((d.off||[]).length){
+    msg += `*Folgas:*\n` + d.off.join("\n") + "\n";
+  }
+  return msg.trim();
+}
+function exportWhatsDay(){
+  const msg = formatWhats(state.selected);
+  navigator.clipboard.writeText(msg).catch(()=>{});
+  const url = "https://wa.me/?text=" + encodeURIComponent(msg);
+  window.open(url, "_blank");
+  toast("Mensagem copiada e WhatsApp aberto");
+}
+
+/* ========================================================================
+   MODAL + TOAST
+======================================================================== */
+function modal(html){
+  document.getElementById("modal-root").innerHTML = `
+    <div class="fixed inset-0 z-50 modal-bg flex items-center justify-center p-4 fade-in" onclick="if(event.target===this)closeModal()">
+      <div class="glass-strong rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto scrollbar shadow-2xl">${html}</div>
+    </div>`;
+}
+function closeModal(){ document.getElementById("modal-root").innerHTML = ""; }
+function toast(msg){
+  const t = document.createElement("div");
+  t.className = "fixed bottom-6 right-6 z-50 glass-strong px-4 py-3 rounded-xl text-sm fade-in ring-gold";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2800);
+}
+
+/* ========================================================================
+   ADMIN PANEL — employees + schedule editor
+======================================================================== */
+function openAdmin(){
+  const rows = state.employees.map((e,i)=>`
+    <tr class="border-b border-white/5">
+      <td class="p-2"><input value="${e.name}" onchange="state.employees[${i}].name=this.value;save()"/></td>
+      <td class="p-2 w-24"><label class="flex items-center gap-2 text-xs"><input type="checkbox" ${e.leader?"checked":""} onchange="state.employees[${i}].leader=this.checked;save();render()"/> Líder</label></td>
+      <td class="p-2 w-16"><button class="btn" onclick="if(confirm('Excluir ${e.name}?')){state.employees.splice(${i},1);save();openAdmin();render();}">✕</button></td>
+    </tr>`).join("");
+  modal(`
+    <div class="p-5 md:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Painel Admin</div>
+          <h3 class="font-display text-2xl font-bold gold-text">Colaboradores</h3>
+        </div>
+        <button class="btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="flex gap-2 mb-3">
+        <input id="new-name" placeholder="Nome do colaborador"/>
+        <label class="btn"><input id="new-leader" type="checkbox" class="mr-2"/>Líder</label>
+        <button class="btn btn-primary" onclick="addEmployee()">+ Adicionar</button>
+      </div>
+      <div class="max-h-[55vh] overflow-y-auto scrollbar">
+        <table class="w-full text-sm">${rows}</table>
+      </div>
+    </div>`);
+}
+function addEmployee(){
+  const name = document.getElementById("new-name").value.trim();
+  if(!name) return;
+  if(state.employees.find(e=>e.name.toLowerCase()===name.toLowerCase())){ toast("Já existe"); return; }
+  state.employees.push({name, leader:document.getElementById("new-leader").checked});
+  save(); openAdmin(); render();
+}
+
+/* ========================================================================
+   DAY EDITOR
+======================================================================== */
+function editDay(){
+  const key = state.selected;
+  if(!state.schedule[key]) state.schedule[key] = {shifts:[],leaders:[],off:[]};
+  const d = state.schedule[key];
+  const shifts = d.shifts.map((sh,i)=>`
+    <div class="card p-3 mb-2">
+      <div class="flex gap-2 mb-2">
+        <input value="${sh.time}" onchange="state.schedule['${key}'].shifts[${i}].time=this.value;save()" placeholder="HH:MM" class="w-24"/>
+        <input value="${sh.people.join(', ')}" onchange="state.schedule['${key}'].shifts[${i}].people=this.value.split(',').map(s=>s.trim()).filter(Boolean);save();" placeholder="Nomes separados por vírgula"/>
+        <button class="btn" onclick="state.schedule['${key}'].shifts.splice(${i},1);save();editDay();render();">✕</button>
+      </div>
+    </div>`).join("");
+  const leaders = d.leaders.map((l,i)=>`
+    <div class="flex gap-2 mb-2">
+      <input value="${l.time}" onchange="state.schedule['${key}'].leaders[${i}].time=this.value;save()" class="w-24"/>
+      <input value="${l.name}" onchange="state.schedule['${key}'].leaders[${i}].name=this.value;save()"/>
+      <button class="btn" onclick="state.schedule['${key}'].leaders.splice(${i},1);save();editDay();render();">✕</button>
+    </div>`).join("");
+  modal(`
+    <div class="p-5 md:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Editor</div>
+          <h3 class="font-display text-2xl font-bold gold-text">${fmtBR(key)}</h3>
+        </div>
+        <button class="btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">Horários</div>
+      ${shifts}
+      <button class="btn mb-4" onclick="state.schedule['${key}'].shifts.push({time:'00:00',people:[]});save();editDay();render();">+ Horário</button>
+
+      <div class="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">Líderes</div>
+      ${leaders}
+      <button class="btn mb-4" onclick="state.schedule['${key}'].leaders.push({time:'00:00',name:''});save();editDay();render();">+ Líder</button>
+
+      <div class="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">Folgas</div>
+      <input value="${(d.off||[]).join(', ')}" onchange="state.schedule['${key}'].off=this.value.split(',').map(s=>s.trim()).filter(Boolean);save();render();" placeholder="Nomes separados por vírgula"/>
+    </div>`);
+}
+
+/* ========================================================================
+   GERAR PRÓXIMOS MESES (replica padrão semanal + domingos alternados)
+======================================================================== */
+function generateFuture(){
+  if(!confirm("Gerar escalas para Jul–Dez 2026? Os dias existentes serão preservados.")) return;
+  const templateWeek = {}; // weekday(1-6) -> day data clone
+  for(let d=1; d<=6; d++){
+    const key = `2026-06-0${d}`;
+    const wd = parseISO(key).getDay();
+    if(state.schedule[key]) templateWeek[wd] = state.schedule[key];
+  }
+  const grp1 = state.schedule["2026-06-07"];
+  const grp2 = state.schedule["2026-06-14"];
+  let sundayToggle = 1; // continues alternation
+  for(let m=6; m<=11; m++){
+    const days = new Date(2026,m+1,0).getDate();
+    for(let d=1; d<=days; d++){
+      const key = dayKey(2026,m,d);
+      if(state.schedule[key]) continue;
+      const wd = new Date(2026,m,d).getDay();
+      if(wd===0){
+        const src = sundayToggle===1? grp1 : grp2;
+        sundayToggle = sundayToggle===1?2:1;
+        if(src) state.schedule[key] = JSON.parse(JSON.stringify({...src, sunday:src.sunday}));
+      } else if(templateWeek[wd]){
+        state.schedule[key] = JSON.parse(JSON.stringify(templateWeek[wd]));
+      }
+    }
+  }
+  save();
+  toast("Escalas Jul–Dez 2026 geradas");
+  render();
+}
+
+/* ========================================================================
+   BACKUP
+======================================================================== */
+function openBackup(){
+  modal(`
+    <div class="p-5 md:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Dados</div>
+          <h3 class="font-display text-2xl font-bold gold-text">Backup &amp; Restauração</h3>
+        </div>
+        <button class="btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="space-y-3">
+        <button class="btn btn-primary w-full" onclick="exportBackup()">Exportar Backup (JSON)</button>
+        <label class="btn w-full justify-center cursor-pointer">
+          Importar Backup
+          <input type="file" accept=".json" class="hidden" onchange="importBackup(event)"/>
+        </label>
+        <button class="btn w-full" style="border-color:rgba(248,113,113,.3);color:#FCA5A5" onclick="if(confirm('Restaurar dados originais?')){localStorage.removeItem('${STORE_KEY}');load();render();closeModal();toast('Dados originais restaurados');}">Resetar para original</button>
+      </div>
+    </div>`);
+}
+function exportBackup(){
+  const data = JSON.stringify({employees:state.employees, schedule:state.schedule}, null, 2);
+  const blob = new Blob([data], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = `Backup_Alphaville_B651_${Date.now()}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast("Backup exportado");
+}
+function importBackup(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try{
+      const d = JSON.parse(e.target.result);
+      if(d.employees && d.schedule){ state.employees=d.employees; state.schedule=d.schedule; save(); render(); closeModal(); toast("Backup restaurado"); }
+    }catch(_){ toast("Arquivo inválido"); }
+  };
+  r.readAsText(file);
+}
+
+/* ========================================================================
+   PDF EXPORTS
+======================================================================== */
+function openPdfPanel(){
+  modal(`
+    <div class="p-5 md:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="text-[11px] uppercase tracking-widest text-[var(--muted)]">Relatórios</div>
+          <h3 class="font-display text-2xl font-bold gold-text">Exportar PDF</h3>
+        </div>
+        <button class="btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <button class="btn btn-primary" onclick="pdfDay()">Dia Atual</button>
+        <button class="btn" onclick="pdfWeek()">Semana</button>
+        <button class="btn" onclick="pdfMonth()">Mês</button>
+        <button class="btn" onclick="pdfFull()">Escala Completa</button>
+        <button class="btn col-span-1 md:col-span-2" onclick="pdfWhats()">Exportar Semana p/ WhatsApp</button>
+      </div>
+      <p class="text-[11px] text-[var(--muted)] mt-4">PDFs são gerados localmente com jsPDF · sem servidor.</p>
+    </div>`);
+}
+
+function pdfHeader(doc, title, subtitle){
+  doc.setFillColor(15,20,34); doc.rect(0,0,210,28,"F");
+  doc.setFillColor(212,175,106); doc.rect(0,28,210,1.2,"F");
+  doc.setTextColor(233,201,136); doc.setFont("helvetica","bold"); doc.setFontSize(16);
+  doc.text("ALPHAVILLE · B651", 14, 14);
+  doc.setTextColor(220,225,235); doc.setFontSize(10); doc.setFont("helvetica","normal");
+  doc.text(subtitle||"Escala Operacional", 14, 22);
+  doc.setTextColor(212,175,106); doc.setFontSize(11); doc.setFont("helvetica","bold");
+  doc.text(title, 196, 18, {align:"right"});
+}
+function pdfFooter(doc, page, total){
+  doc.setFontSize(8); doc.setTextColor(120,128,150);
+  doc.text(`ALPHAVILLE · B651 — Workforce Suite`, 14, 290);
+  doc.text(`Página ${page}/${total}`, 196, 290, {align:"right"});
+}
+function pdfDayBlock(doc, key, yStart){
+  const d = state.schedule[key]; if(!d) return yStart;
+  const date = parseISO(key);
+  let y = yStart;
+  doc.setFillColor(245,242,235); doc.roundedRect(12, y, 186, 12, 2, 2, "F");
+  doc.setTextColor(60,45,20); doc.setFont("helvetica","bold"); doc.setFontSize(11);
+  doc.text(`${fmtBR(key)} · ${WD[date.getDay()]}${d.sunday?` · Grupo ${d.sunday}`:""}`, 16, y+8);
+  y += 16;
+  doc.setTextColor(40,40,50); doc.setFontSize(10);
+  d.shifts.forEach(sh=>{
+    doc.setFont("helvetica","bold"); doc.setTextColor(120,90,30);
+    doc.text(sh.time, 16, y);
+    doc.setFont("helvetica","normal"); doc.setTextColor(40,40,50);
+    const txt = sh.people.join(" · ");
+    const lines = doc.splitTextToSize(txt, 160);
+    doc.text(lines, 34, y);
+    y += Math.max(5, lines.length*5) + 2;
+    if(y>270){ doc.addPage(); pdfHeader(doc,"Escala","Continuação"); y = 38; }
+  });
+  if(d.leaders.length){
+    doc.setFont("helvetica","bold"); doc.setTextColor(180,140,40); doc.text("Líderes:", 16, y); y+=5;
+    doc.setFont("helvetica","normal"); doc.setTextColor(40,40,50);
+    d.leaders.forEach(l=>{ doc.text(`${l.time}  ·  ${l.name}`, 20, y); y+=5; });
+  }
+  if((d.off||[]).length){
+    doc.setFont("helvetica","bold"); doc.setTextColor(180,60,60); doc.text("Folgas:", 16, y); y+=5;
+    doc.setFont("helvetica","normal"); doc.setTextColor(40,40,50);
+    const lines = doc.splitTextToSize(d.off.join(" · "), 175);
+    doc.text(lines, 20, y); y += lines.length*5;
+  }
+  return y + 6;
+}
+function pdfDay(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  pdfHeader(doc, fmtBR(state.selected), "Escala Diária");
+  pdfDayBlock(doc, state.selected, 38);
+  pdfFooter(doc, 1, 1);
+  doc.save(`Escala_${state.selected.replaceAll("-","-")}.pdf`);
+  closeModal();
+}
+function pdfWeek(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const start = parseISO(state.selected); const wd = start.getDay();
+  start.setDate(start.getDate()-wd);
+  pdfHeader(doc, "Semana", `Início ${fmtBR(iso(start))}`);
+  let y = 38;
+  for(let i=0;i<7;i++){
+    const k = iso(new Date(start.getFullYear(), start.getMonth(), start.getDate()+i));
+    if(state.schedule[k]){
+      if(y>240){ doc.addPage(); pdfHeader(doc,"Semana","Continuação"); y=38; }
+      y = pdfDayBlock(doc, k, y);
+    }
+  }
+  pdfFooter(doc, 1, 1);
+  doc.save("Escala_Semanal.pdf"); closeModal();
+}
+function pdfMonth(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  pdfHeader(doc, `${MONTHS[state.month.m]} ${state.month.y}`, "Escala Mensal");
+  let y = 38;
+  Object.keys(state.schedule).sort().filter(k=>{const d=parseISO(k); return d.getFullYear()===state.month.y && d.getMonth()===state.month.m;}).forEach(k=>{
+    if(y>240){ doc.addPage(); pdfHeader(doc,`${MONTHS[state.month.m]} ${state.month.y}`,"Continuação"); y=38; }
+    y = pdfDayBlock(doc, k, y);
+  });
+  pdfFooter(doc, 1, 1);
+  doc.save(`Escala_${MONTHS[state.month.m]}_${state.month.y}.pdf`); closeModal();
+}
+function pdfFull(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  // capa
+  doc.setFillColor(11,15,26); doc.rect(0,0,210,297,"F");
+  doc.setFillColor(212,175,106); doc.rect(0,140,210,1,"F");
+  doc.setTextColor(233,201,136); doc.setFont("helvetica","bold"); doc.setFontSize(34);
+  doc.text("ALPHAVILLE", 105, 120, {align:"center"});
+  doc.setFontSize(22); doc.text("B651", 105, 134, {align:"center"});
+  doc.setTextColor(180,180,200); doc.setFont("helvetica","normal"); doc.setFontSize(14);
+  doc.text("Escala Operacional · 2026", 105, 160, {align:"center"});
+  doc.setTextColor(120,128,150); doc.setFontSize(10);
+  doc.text("Relatório Executivo · Workforce Suite", 105, 170, {align:"center"});
+  doc.addPage();
+  pdfHeader(doc, "Sumário", "Escala Completa");
+  let y = 40;
+  Object.keys(state.schedule).sort().forEach(k=>{
+    if(y>260){ doc.addPage(); pdfHeader(doc,"Sumário","Continuação"); y=40; }
+    y = pdfDayBlock(doc, k, y);
+  });
+  const total = doc.getNumberOfPages();
+  for(let p=1;p<=total;p++){ doc.setPage(p); pdfFooter(doc,p,total); }
+  doc.save("Escala_Completa_2026.pdf"); closeModal();
+}
+function exportEmployeePdf(){
+  const name = window._searchTarget; if(!name) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  pdfHeader(doc, name, "Relatório Individual");
+  let y = 40;
+  doc.setFont("helvetica","bold"); doc.setFontSize(12); doc.setTextColor(40,40,50);
+  doc.text("Histórico de Escalas", 14, y); y+=8;
+  doc.setFont("helvetica","normal"); doc.setFontSize(10);
+  Object.keys(state.schedule).sort().forEach(k=>{
+    const d = state.schedule[k]; let line=null;
+    d.shifts.forEach(sh=>{ if(sh.people.includes(name)) line = `${fmtBR(k)} · ${WD[parseISO(k).getDay()]} — ${sh.time}`; });
+    d.leaders.forEach(l=>{ if(l.name===name) line = `${fmtBR(k)} · ${WD[parseISO(k).getDay()]} — ${l.time} ★ Líder`; });
+    if((d.off||[]).includes(name)) line = `${fmtBR(k)} · ${WD[parseISO(k).getDay()]} — FOLGA`;
+    if(line){ doc.text(line, 16, y); y+=6; if(y>275){ doc.addPage(); pdfHeader(doc,name,"Continuação"); y=40; } }
+  });
+  pdfFooter(doc, 1, 1);
+  doc.save(`Relatorio_${name.replace(/\s+/g,"_")}.pdf`);
+}
+function pdfWhats(){
+  const start = parseISO(state.selected); const wd = start.getDay();
+  start.setDate(start.getDate()-wd);
+  let msg = "";
+  for(let i=0;i<7;i++){
+    const k = iso(new Date(start.getFullYear(), start.getMonth(), start.getDate()+i));
+    if(state.schedule[k]) msg += formatWhats(k) + "\n\n———\n\n";
+  }
+  navigator.clipboard.writeText(msg.trim());
+  window.open("https://wa.me/?text="+encodeURIComponent(msg.trim()), "_blank");
+  toast("Semana copiada para WhatsApp"); closeModal();
+}
+
+/* ========================================================================
+   MAIN RENDER
+======================================================================== */
+function render(){
+  autofillRange(state.month.y, state.month.m, 1);
+  renderKPIs();
+  renderCalendar();
+  renderDay();
+  renderCharts();
+}
+
+load();
+autofillRange(2026, 5, 24); // Jun/2026 → Mai/2028
+render();
+</script>
+</body>
+</html>
